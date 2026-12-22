@@ -215,7 +215,7 @@ function TrackCard({ item, subs, index, week, date, future, open, onOpen, drag, 
   const stepHere = drag?.target?.kind === 'step-at' && drag.target.goalId === item.id && drag.target.index === subs.length && drag.item.kind === 'step' && drag.item.goalId !== item.id
   const slotAt = (j: number) => !!drag?.target && drag.target.kind !== 'goal-at' && 'goalId' in drag.target && drag.target.goalId === item.id && drag.target.index === j
   const saveTitle = () => {
-    if (title !== null && title.trim() && title.trim() !== item.title) data.renameTrackItem(item.id, title)
+    if (title !== null && title.trim() && title.trim() !== item.title) data.renameTrackItem(item.id, title, week)
     setTitle(null)
   }
   const tick = (id: string, name: string) => (
@@ -258,7 +258,7 @@ function TrackCard({ item, subs, index, week, date, future, open, onOpen, drag, 
                   {renaming?.id === s.id ? (
                     <input className="text-input" autoFocus value={renaming.title} aria-label="Sub to-do name" enterKeyHint="done"
                       onChange={(e) => setRenaming({ id: s.id, title: e.target.value })}
-                      onBlur={() => { data.renameTrackItem(s.id, renaming.title); setRenaming(null) }}
+                      onBlur={() => { data.renameTrackItem(s.id, renaming.title, week); setRenaming(null) }}
                       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                       style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, padding: 0 }} />
                   ) : (

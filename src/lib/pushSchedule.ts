@@ -1,6 +1,7 @@
 import type { DataState } from '../data/store'
 import type { User } from '../data/types'
 import { addDays, dt, logicalToday, minutesOf, toDate } from './date'
+import { alarmRings } from './alarms'
 import { promptFor } from './journalPrompts'
 import { checkedSet, dayScore } from './track'
 
@@ -39,6 +40,11 @@ export function plannedPushes(s: State, user: User, now = new Date()): PlannedPu
     out.push(p)
   }
   const days = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i))
+
+  // Reminders Leo set himself ring even in quiet hours: he chose the time.
+  for (const r of alarmRings(settings.notif.alarms, now, DAYS_AHEAD)) {
+    if (r.at > now) out.push({ key: r.key, fireAt: r.at, title: r.alarm.title, body: r.alarm.note || `Reminder · ${r.time}`, url: 'reminders' })
+  }
 
   if (user.role === 'leo') {
     const checked = checkedSet(Object.values(s.trackChecks))

@@ -7,7 +7,7 @@ import { Label } from '../components/ui'
 import { useData } from '../data/store'
 import type { WeeklyGoal } from '../data/types'
 import { addDays, diffDays, logicalToday, mondayOf, MONTHS_SHORT, WEEKDAY_LONG, weekday, weekKey } from '../lib/date'
-import { checkedSet, firstWeek, trackWeekNumber, weekSummary } from '../lib/track'
+import { checkedSet, firstWeek, itemsForWeek, trackWeekNumber, weekSummary } from '../lib/track'
 import { type DragItem, type DragState, type DropTarget, useDrag } from '../lib/useDrag'
 
 const range = (monday: string) => {
@@ -45,8 +45,10 @@ export function Week() {
   const today = logicalToday()
   const [params, setParams] = useSearchParams()
   const thisWeek = weekKey(today)
+  const comingWeek = weekKey(addDays(mondayOf(thisWeek), 7))
   const asked = params.get('w')
-  const key = asked && /^\d{4}-W\d{2}$/.test(asked) && asked <= thisWeek ? asked : thisWeek
+  // Next week can be opened too, to plan it ahead.
+  const key = asked && /^\d{4}-W\d{2}$/.test(asked) && asked <= comingWeek ? asked : thisWeek
   const [draft, setDraft] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [grid, setGrid] = useState(() => readView())
@@ -68,6 +70,8 @@ export function Week() {
   const daysLeft = 6 - diffDays(today, monday)
   const allDone = goals.length > 0 && hit === goals.length
   const sum = weekSummary(data.trackItems, checkedSet(Object.values(data.trackChecks)), key, today)
+  const weekItems = itemsForWeek(data.trackItems, key)
+  const needsPlan = key >= thisWeek && key > first && weekItems.length > 0 && !weekItems.some((i) => i.startWeek === key)
   const pickedDay = params.get('d')
   const day = pickedDay && sum.days.some((d) => d.date === pickedDay) ? pickedDay : current ? today : addDays(monday, 6)
   const dayScore = sum.days.find((d) => d.date === day)!
@@ -106,15 +110,28 @@ export function Week() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <h1 className="display" style={{ flex: 1, fontSize: 34, fontWeight: 700, letterSpacing: '-.033em', margin: 0 }}>Week {n}</h1>
           <button type="button" className="glass-btn" aria-label="Previous week" disabled={key <= first} onClick={() => go(lastKey)}>‹</button>
-          <button type="button" className="glass-btn" aria-label="Next week" disabled={current} onClick={() => go(nextKey)}>›</button>
+          <button type="button" className="glass-btn" aria-label="Next week" disabled={key >= comingWeek} onClick={() => go(nextKey)}>›</button>
         </div>
         <div style={{ fontSize: 13.5, color: 'var(--muted-1)', marginTop: 4, fontWeight: 600 }}>
-          {Math.round(sum.pct * 100)}% done{current ? ` · ${daysLeft === 0 ? 'last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}` : ''}
+          {key > thisWeek ? 'Next week' : `${Math.round(sum.pct * 100)}% done`}{current ? ` · ${daysLeft === 0 ? 'last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}` : ''}
           {!current && <> · <Link to="/week" replace className="link-gold">This week</Link></>}
         </div>
       </div>
 
       {top && <PriorityBanner goal={top} onOpen={() => showGoal(top.id)} />}
+
+      {needsPlan && (
+        <div className="pad" style={{ paddingTop: 16 }}>
+          <div className="card plan-card">
+            <div style={{ fontSize: 15, fontWeight: 700 }}>{key > thisWeek ? 'Plan next week' : 'A new week'}</div>
+            <div style={{ fontSize: 13.5, color: 'var(--muted-1)', marginTop: 4 }}>Last week’s list carries over. Keep it and edit, or start with an empty list. Last week stays as it was.</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button type="button" className="btn-sm primary" onClick={() => data.ownWeek(key)}>Keep last week’s</button>
+              <button type="button" className="btn-sm" onClick={() => data.startFreshWeek(key)}>Start fresh</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="pad" style={{ paddingTop: top ? 14 : 20 }}>
         <div className="seg" role="tablist" aria-label="Week view" style={{ marginBottom: 14 }}>

@@ -104,6 +104,7 @@ export function Profile() {
 
       <div className="pad" style={{ paddingTop: 26 }}>
         <Label style={{ marginBottom: 2 }}>Settings</Label>
+        {me.role === 'leo' && row('Reminders', () => navigate('/reminders'))}
         {row('Notifications', () => navigate('/notifications'))}
         {row('Reminder settings', () => navigate('/notifications/settings'))}
         {row('Change PIN', () => void changePin(me.role))}

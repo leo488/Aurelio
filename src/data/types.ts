@@ -206,6 +206,21 @@ export interface Task {
 
 // ─── Reminders, notifications and the shared layer ────────────────────────────
 
+/** A reminder that goes off at set times of day, such as prayer three times a day. */
+export interface Alarm {
+  id: string
+  title: string
+  /** "HH:MM" times, each one a reminder. */
+  times: string[]
+  /** Days it rings, 0 Monday to 6 Sunday. Empty means every day. */
+  days: number[]
+  /** Optional dates ("YYYY-MM-DD") it runs from and until, for a fast or a season. */
+  from?: string
+  until?: string
+  note?: string
+  on: boolean
+}
+
 export interface Settings {
   /** Same as userId: one row per person. */
   id: string
@@ -219,6 +234,8 @@ export interface Settings {
     summary?: boolean
     partner: boolean
     quiet: { on: boolean; from: string; to: string }
+    /** Reminders set on the Reminders page. They ring even in quiet hours. */
+    alarms?: Alarm[]
   }
   oriConfirm: boolean
   updatedAt: string

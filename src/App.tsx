@@ -10,6 +10,7 @@ import { OriChat } from './screens/OriChat'
 import { OriVoice } from './screens/OriVoice'
 import { Profile } from './screens/Profile'
 import { SoniaToday } from './screens/SoniaToday'
+import { Reminders } from './screens/Reminders'
 import { Streak } from './screens/Streak'
 import { Journal } from './screens/Journal'
 import { NoteEdit } from './screens/NoteEdit'
@@ -51,6 +52,7 @@ export default function App() {
 
           <Route path="/week" element={leo(<Week />)} />
           <Route path="/streak" element={leo(<Streak />)} />
+          <Route path="/reminders" element={leo(<Reminders />)} />
           <Route path="/journal" element={leo(<Journal />)} />
           <Route path="/notes" element={<Navigate to="/journal?tab=notes" replace />} />
           <Route path="/notes/:id" element={leo(<NoteEdit />)} />

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useData } from '../data/store'
 import type { AppNotification, User } from '../data/types'
 import { addDays, logicalToday, minutesOf, nowMinutes, toDate } from './date'
+import { alarmRings } from './alarms'
 import { promptFor } from './journalPrompts'
 import { checkedSet, dayScore } from './track'
 
@@ -51,6 +52,12 @@ export function checkReminders(user: User, now = new Date()) {
     if (n.status !== 'scheduled' || new Date(n.scheduledFor) > now) continue
     s.setNotificationStatus(n.id, 'sent')
     if (settings.notif.partner && !quiet) void show(n.title, n.body, `${n.id}|partner`)
+  }
+
+  // Reminders from the Reminders page, within ten minutes of their time (an app opened late
+  // shouldn't ring for this morning's alarm). They ring in quiet hours too.
+  for (const r of alarmRings(settings.notif.alarms, new Date(now.getTime() - 10 * 60000), 1)) {
+    if (r.at <= now && r.at.getTime() > now.getTime() - 10 * 60000) fire(r.key, { kind: 'routine', title: r.alarm.title, body: r.alarm.note || `Reminder · ${r.time}` })
   }
 
   if (quiet) return

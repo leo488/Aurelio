@@ -29,6 +29,12 @@ function save(p: Promise<unknown>) {
   })
 }
 
+
+/** Saves one after another, so a row is in the database before anything that points at it. */
+function saveInOrder(steps: (() => Promise<unknown>)[]) {
+  save(steps.reduce<Promise<unknown>>((p, step) => p.then(step), Promise.resolve()))
+}
+
 export type RoutineInput = Omit<Routine, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'active' | 'inactiveRanges' | 'scheduleHistory'>
 export type TaskInput = Omit<Task, 'id' | 'userId' | 'completed' | 'completedAt' | 'createdAt' | 'updatedAt'>
 
@@ -58,11 +64,15 @@ interface Actions {
 
   /** With `parentId`, a sub to-do under that item. */
   addTrackItem: (title: string, slot: TrackSlot, week: string, onlyThisWeek?: boolean, parentId?: string) => void
-  renameTrackItem: (id: string, title: string) => void
+  renameTrackItem: (id: string, title: string, week?: string) => void
   /** Drag and drop: to `index` among the items of `slot`, or among the sub to-dos of `parentId`. */
   moveTrackItem: (id: string, to: { slot: TrackSlot; parentId?: string; index: number }, week: string) => void
   /** Off the list from `week` on; earlier weeks keep it. */
   removeTrackItem: (id: string, week: string) => void
+  /** Give a week its own copy of the list, so changes made in it leave earlier weeks as they were. */
+  ownWeek: (week: string) => Record<string, string>
+  /** Clear a week's list (and the weeks after it), leaving earlier weeks untouched. */
+  startFreshWeek: (week: string) => void
   toggleCheck: (itemId: string, date: string) => void
   saveNote: (note: Note) => void
   deleteNote: (id: string) => void
@@ -265,8 +275,47 @@ export const useData = create<DataState & Actions>()((set, get) => {
 
     // ─── Leo's weekly tracker, notes and journal ───────────────────────────
 
+    ownWeek: (week) => {
+      // Items that started before this week are shared with the past. Copy them into this week
+      // (new ids, same order), end the originals the week before, and move this week's and later
+      // ticks onto the copies. Past weeks then keep their own list and ticks whatever changes here.
+      const items = get().trackItems
+      const shared = items.filter((i) => i.startWeek < week && (!i.endWeek || week <= i.endWeek))
+      if (!shared.length) return {}
+      const t = nowIso()
+      const prev = weekKey(addDays(mondayFor(week), -7))
+      const map: Record<string, string> = Object.fromEntries(shared.map((i) => [i.id, uid()]))
+      const ended = shared.map((i) => ({ ...i, endWeek: prev, updatedAt: t }))
+      const copies = shared.map((i) => ({ ...i, id: map[i.id], startWeek: week, parentId: i.parentId ? map[i.parentId] ?? i.parentId : undefined, createdAt: t, updatedAt: t }))
+      const from = mondayFor(week)
+      const moved = Object.values(get().trackChecks).filter((c) => map[c.itemId] && c.date >= from)
+      const added = moved.map((c) => ({ ...c, id: checkId(map[c.itemId], c.date), itemId: map[c.itemId] }))
+      set((s) => {
+        const next = { ...s.trackChecks }
+        moved.forEach((c) => delete next[c.id])
+        added.forEach((c) => (next[c.id] = c))
+        const byId = new Map(ended.map((i) => [i.id, i]))
+        return { trackItems: [...s.trackItems.map((x) => byId.get(x.id) ?? x), ...copies], trackChecks: next }
+      })
+      const parents = copies.filter((c) => !c.parentId)
+      const children = copies.filter((c) => c.parentId)
+      saveInOrder([
+        () => Promise.all(parents.map((c) => trackService.saveItem(c))),
+        () => Promise.all(children.map((c) => trackService.saveItem(c))),
+        () => Promise.all(ended.map((i) => trackService.saveItem(i))),
+        () => Promise.all(added.map((c) => trackService.saveCheck(c))),
+        () => Promise.all(moved.map((c) => trackService.deleteCheck(c.id))),
+      ])
+      return map
+    },
+    startFreshWeek: (week) => {
+      get().ownWeek(week)
+      const mine = get().trackItems.filter((i) => i.startWeek >= week && !i.parentId)
+      mine.forEach((i) => get().removeTrackItem(i.id, week))
+    },
     addTrackItem: (title, slot, week, onlyThisWeek, parentId) => {
       if (!title.trim()) return
+      if (parentId) parentId = get().ownWeek(week)[parentId] ?? parentId
       const t = nowIso()
       const parent = parentId ? get().trackItems.find((i) => i.id === parentId) : undefined
       const at = parent?.slot ?? slot
@@ -278,7 +327,8 @@ export const useData = create<DataState & Actions>()((set, get) => {
       set((s) => ({ trackItems: [...s.trackItems, item] }))
       save(trackService.saveItem(item))
     },
-    renameTrackItem: (id, title) => {
+    renameTrackItem: (id, title, week) => {
+      if (week) id = get().ownWeek(week)[id] ?? id
       const i = get().trackItems.find((x) => x.id === id)
       if (!i || !title.trim()) return
       const next = { ...i, title: title.trim(), updatedAt: nowIso() }
@@ -286,6 +336,9 @@ export const useData = create<DataState & Actions>()((set, get) => {
       save(trackService.saveItem(next))
     },
     moveTrackItem: (id, to, week) => {
+      const map = get().ownWeek(week)
+      id = map[id] ?? id
+      if (to.parentId) to = { ...to, parentId: map[to.parentId] ?? to.parentId }
       const items = get().trackItems
       const item = items.find((x) => x.id === id)
       if (!item || to.parentId === id) return
@@ -311,6 +364,7 @@ export const useData = create<DataState & Actions>()((set, get) => {
       changed.forEach((x) => save(trackService.saveItem(x)))
     },
     removeTrackItem: (id, week) => {
+      id = get().ownWeek(week)[id] ?? id
       const i = get().trackItems.find((x) => x.id === id)
       if (!i) return
       const ids = [id, ...get().trackItems.filter((x) => x.parentId === id).map((x) => x.id)]
