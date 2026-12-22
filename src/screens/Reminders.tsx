@@ -20,6 +20,9 @@ const PRESETS: { title: string; count: number; from: string; to: string }[] = [
 
 const blank = (): Alarm => ({ id: uid(), title: '', times: ['07:00'], days: [], on: true })
 
+const dm = (d: string) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`
+const range = (a: Alarm) => (a.from && a.until ? ` · ${dm(a.from)} – ${dm(a.until)}` : a.until ? ` · until ${dm(a.until)}` : a.from ? ` · from ${dm(a.from)}` : '')
+
 const fmt = (t: string) => {
   const [h, m] = t.split(':').map(Number)
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
@@ -56,7 +59,7 @@ export function Reminders() {
             <button type="button" onClick={() => setEditing(a)} style={{ flex: 1, minWidth: 0, textAlign: 'left', color: 'inherit' }}>
               <div style={{ fontSize: 16, fontWeight: 600 }}>{a.title}</div>
               <div className="num" style={{ fontSize: 13, color: 'var(--muted-1)', marginTop: 4 }}>
-                {a.times.length}× a day · {a.days.length ? daysLabel(a.days) : 'Every day'}{a.until ? ` · until ${a.until.slice(8)}/${a.until.slice(5, 7)}` : ''}
+                {a.times.length}× a day · {a.days.length ? daysLabel(a.days) : 'Every day'}{range(a)}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                 {a.times.map((t) => <span key={t} className="time-pill num">{fmt(t)}</span>)}
@@ -121,7 +124,7 @@ function Editor({ alarm, isNew, onSave, onDelete }: { alarm: Alarm; isNew: boole
 
       <div>
         <div className="field-label">At</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8, marginTop: 8 }}>
           {a.times.map((t, i) => (
             <input key={i} type="time" className="time-input num" value={t} aria-label={`Time ${i + 1}`} onChange={(e) => setTime(i, e.target.value)} />
           ))}

@@ -78,10 +78,10 @@ function Entry({ date, today }: { date: string; today: string }) {
   return (
     <div className="pad" style={{ paddingTop: 18 }}>
       <div className="card" style={{ padding: '18px 16px 14px' }}>
-        <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.09em', color: 'var(--gold-text)' }}>{date === today ? 'TODAY’S QUESTION' : 'THE QUESTION'}</div>
-        <div className="display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', lineHeight: 1.28, marginTop: 8 }}>{prompt}</div>
+        <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '.09em', color: 'var(--gold-text)' }}>{date === today ? 'TODAY’S QUESTION' : 'THE QUESTION'}</div>
+        <div className="display" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.28, marginTop: 8 }}>{prompt}</div>
         {!body.trim() && (
-          <button type="button" onClick={() => setPrompt(anotherPrompt(prompt))} style={{ fontSize: 13, fontWeight: 800, color: 'var(--muted-2)', marginTop: 12 }}>↻ Another question</button>
+          <button type="button" onClick={() => setPrompt(anotherPrompt(prompt))} style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted-2)', marginTop: 12 }}>↻ Another question</button>
         )}
       </div>
       <textarea className="big-text" value={body} onChange={(e) => type(e.target.value)} onBlur={flush} aria-label="Your answer"

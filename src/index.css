@@ -328,8 +328,8 @@ a:active { transform: scale(.97); }
 .num { font-variant-numeric: tabular-nums; }
 .time-pill { padding: 5px 10px; border-radius: 999px; background: var(--chip); font-size: 13px; font-weight: 600; color: var(--ink); }
 .field-label { font-size: 13px; font-weight: 600; color: var(--muted-1); }
-.step-btn { width: 44px; height: 44px; border-radius: 12px; background: var(--chip); color: var(--ink); font-size: 22px; line-height: 1; }
+.step-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--chip); color: var(--ink); font-size: 22px; line-height: 1; }
 .step-btn:disabled { opacity: .35; }
 .time-input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; background: var(--chip); color: var(--ink); border: 0; font: inherit; font-size: 16px; color-scheme: dark; }
-.day-dot { width: 40px; height: 40px; border-radius: 50%; background: var(--chip); color: var(--muted-1); font-size: 13px; font-weight: 700; }
+.day-dot { display: inline-flex; align-items: center; justify-content: center; flex: 1; max-width: 44px; aspect-ratio: 1; width: 40px; height: 40px; border-radius: 50%; background: var(--chip); color: var(--muted-1); font-size: 13px; font-weight: 700; }
 .day-dot.on { background: var(--ink); color: var(--paper); }

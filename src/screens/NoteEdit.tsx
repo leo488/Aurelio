@@ -53,11 +53,11 @@ function Viewer({ note, onEdit }: { note: Note; onEdit: () => void }) {
       </div>
       <div className="pad" style={{ paddingTop: 14 }}>
         <Photos photos={photosOf(note)} />
-        {note.title && <h1 className="display" style={{ fontSize: 25, fontWeight: 700, letterSpacing: '-.02em', margin: '18px 0 0' }}>{note.title}</h1>}
+        {note.title && <h1 className="display" style={{ fontSize: 25, fontWeight: 600, letterSpacing: '-.02em', margin: '18px 0 0' }}>{note.title}</h1>}
         <NoteMeta note={note} style={{ marginTop: 6 }} />
         {goals && (
           <div style={{ marginTop: 14 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 800, color: goals.done === goals.total ? 'var(--gold-text)' : 'var(--muted-2)' }}>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: goals.done === goals.total ? 'var(--gold-text)' : 'var(--muted-2)' }}>
               {goals.done === goals.total ? 'All goals done' : `${goals.done} of ${goals.total} goals done`}
             </div>
             <div className="keep-bar" aria-hidden="true"><span style={{ width: `${(goals.done / goals.total) * 100}%` }} /></div>
@@ -161,31 +161,31 @@ function Editor({ existing }: { existing?: Note }) {
           </div>
         )}
         <input className="text-input display" value={note.title} placeholder="Title" aria-label="Title" onChange={(e) => setNote({ ...note, title: e.target.value })}
-          style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-.02em', marginTop: 18 }} />
+          style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-.02em', marginTop: 18 }} />
         <NoteMeta note={note} style={{ marginTop: 4 }} />
         <textarea className="big-text" value={note.body} placeholder={reading === 'reading' ? '' : 'Write here. Start a line with “- [ ] ” for something to tick.'} aria-label="Note"
           onChange={(e) => setNote({ ...note, body: e.target.value })} style={{ marginTop: 12 }} />
         <div className="setting-row" style={{ borderTop: '1px solid var(--divider)', marginTop: 10 }}>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700 }}>Show on Today</div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Show on Today</div>
             <div style={{ fontSize: 12.5, color: 'var(--muted-2)', marginTop: 2 }}>Keeps this note on your home screen</div>
           </div>
           <Toggle on={note.pinned} onChange={(v) => setNote({ ...note, pinned: v })} label="Show on Today" />
         </div>
         <div style={{ display: 'flex', gap: 18, marginTop: 16, flexWrap: 'wrap' }}>
           {!recorder && (
-            <button type="button" onClick={() => setRecorder(true)} style={{ fontSize: 14, fontWeight: 800, color: 'var(--gold-text)' }}>Voice note</button>
+            <button type="button" onClick={() => setRecorder(true)} style={{ fontSize: 14, fontWeight: 600, color: 'var(--gold-text)' }}>Voice note</button>
           )}
-          <label style={{ fontSize: 14, fontWeight: 800, color: 'var(--gold-text)', cursor: 'pointer' }}>
+          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--gold-text)', cursor: 'pointer' }}>
             Take a photo
             <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { scan(Array.from(e.target.files ?? [])); e.target.value = '' }} />
           </label>
-          <label style={{ fontSize: 14, fontWeight: 800, color: 'var(--gold-text)', cursor: 'pointer' }}>
+          <label style={{ fontSize: 14, fontWeight: 600, color: 'var(--gold-text)', cursor: 'pointer' }}>
             Add photos
             <input type="file" accept="image/*" multiple hidden onChange={(e) => { scan(Array.from(e.target.files ?? [])); e.target.value = '' }} />
           </label>
           {existing && (
-            <button type="button" style={{ fontSize: 14, fontWeight: 800, color: 'var(--clay)', marginLeft: 'auto' }}
+            <button type="button" style={{ fontSize: 14, fontWeight: 600, color: 'var(--clay)', marginLeft: 'auto' }}
               onClick={() => { if (window.confirm('Delete this note?')) { data.deleteNote(note.id); navigate('/journal?tab=notes', { replace: true }) } }}>Delete</button>
           )}
         </div>
@@ -245,7 +245,7 @@ function Recorder({ onDone }: { onDone: (audio: Blob) => void }) {
           </svg>
         )}
       </button>
-      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--muted-1)', lineHeight: 1.45, flex: 1 }}>
+      <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted-1)', lineHeight: 1.45, flex: 1 }}>
         {denied ? 'The microphone is blocked. Allow it for this app in your phone’s settings.'
           : rec ? <><span className="rec-dot" /> Listening · {clock}<div style={{ fontSize: 12.5, color: 'var(--muted-3)' }}>Tap to stop</div></>
           : <>Tap and talk through your goals<div style={{ fontSize: 12.5, color: 'var(--muted-3)' }}>Up to {MAX_SECONDS / 60} minutes. Only the text is kept.</div></>}

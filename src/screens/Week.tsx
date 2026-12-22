@@ -73,7 +73,7 @@ export function Week() {
   const weekItems = itemsForWeek(data.trackItems, key)
   const needsPlan = key >= thisWeek && key > first && weekItems.length > 0 && !weekItems.some((i) => i.startWeek === key)
   const pickedDay = params.get('d')
-  const day = pickedDay && sum.days.some((d) => d.date === pickedDay) ? pickedDay : current ? today : addDays(monday, 6)
+  const day = pickedDay && sum.days.some((d) => d.date === pickedDay) ? pickedDay : current ? today : key > thisWeek ? monday : addDays(monday, 6)
   const dayScore = sum.days.find((d) => d.date === day)!
   const go = (k: string) => setParams(k === thisWeek ? {} : { w: k }, { replace: true })
   const pick = (d: string) => setParams({ ...(current ? {} : { w: key }), ...(d === today ? {} : { d }) }, { replace: true })
@@ -106,9 +106,9 @@ export function Week() {
   return (
     <main className="screen" style={{ background: 'var(--wash-streak)' }}>
       <div className="pad top">
-        <div className="eyebrow">{range(monday).toUpperCase()} · {monday.slice(0, 4)}</div>
+        <div className="eyebrow">{range(monday)} {monday.slice(0, 4)}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-          <h1 className="display" style={{ flex: 1, fontSize: 34, fontWeight: 700, letterSpacing: '-.033em', margin: 0 }}>Week {n}</h1>
+          <h1 className="display" style={{ flex: 1, fontSize: 34, fontWeight: 600, letterSpacing: '-.033em', margin: 0 }}>Week {n}</h1>
           <button type="button" className="glass-btn" aria-label="Previous week" disabled={key <= first} onClick={() => go(lastKey)}>‹</button>
           <button type="button" className="glass-btn" aria-label="Next week" disabled={key >= comingWeek} onClick={() => go(nextKey)}>›</button>
         </div>
@@ -123,7 +123,7 @@ export function Week() {
       {needsPlan && (
         <div className="pad" style={{ paddingTop: 16 }}>
           <div className="card plan-card">
-            <div style={{ fontSize: 15, fontWeight: 700 }}>{key > thisWeek ? 'Plan next week' : 'A new week'}</div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{key > thisWeek ? 'Plan next week' : 'A new week'}</div>
             <div style={{ fontSize: 13.5, color: 'var(--muted-1)', marginTop: 4 }}>Last week’s list carries over. Keep it and edit, or start with an empty list. Last week stays as it was.</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <button type="button" className="btn-sm primary" onClick={() => data.ownWeek(key)}>Keep last week’s</button>
@@ -141,10 +141,10 @@ export function Week() {
         {grid ? <WeekGrid week={key} today={today} /> : <>
         <DayStrip days={sum.days} today={today} selected={day} onPick={pick} />
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 18 }}>
-          <h2 className="display" style={{ flex: 1, fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', margin: 0 }}>
+          <h2 className="display" style={{ flex: 1, fontSize: 22, fontWeight: 600, letterSpacing: '-.02em', margin: 0 }}>
             {day === today ? 'Today' : WEEKDAY_LONG[weekday(day)]}
           </h2>
-          <div style={{ fontSize: 13, fontWeight: 800, color: !dayScore.future && dayScore.total > 0 && dayScore.done === dayScore.total ? 'var(--gold-text)' : 'var(--muted-2)' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: !dayScore.future && dayScore.total > 0 && dayScore.done === dayScore.total ? 'var(--gold-text)' : 'var(--muted-2)' }}>
             {dayScore.future ? 'Coming up' : dayScore.total === 0 ? '' : dayScore.done === dayScore.total ? 'All done' : `${dayScore.done} of ${dayScore.total} done`}
           </div>
         </div>
@@ -158,7 +158,7 @@ export function Week() {
       <div className="pad" style={{ paddingTop: 28 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Label>Weekly goals</Label>
-          {goals.length > 0 && <div style={{ fontSize: 12.5, fontWeight: 800, color: allDone ? 'var(--gold-text)' : 'var(--muted-2)' }}>{allDone ? 'All done' : `${hit} of ${goals.length}`}</div>}
+          {goals.length > 0 && <div style={{ fontSize: 12.5, fontWeight: 600, color: allDone ? 'var(--gold-text)' : 'var(--muted-2)' }}>{allDone ? 'All done' : `${hit} of ${goals.length}`}</div>}
         </div>
         {goals.length > 0 ? (
           <div style={{ display: 'flex', gap: 4, marginTop: 12 }} aria-hidden="true">
@@ -184,7 +184,7 @@ export function Week() {
 
         {leftover.length > 0 && (
           <button type="button" onClick={() => leftover.forEach((g) => data.addGoal(key, g.title))}
-            style={{ marginTop: 14, fontSize: 13, fontWeight: 700, color: 'var(--gold-text)', padding: '6px 0' }}>
+            style={{ marginTop: 14, fontSize: 13, fontWeight: 600, color: 'var(--gold-text)', padding: '6px 0' }}>
             Bring over {leftover.length} from last week
           </button>
         )}
@@ -193,7 +193,7 @@ export function Week() {
       <Sheet open={!!nesting?.goal && !!nesting.target} onClose={() => setAsking(null)} label="Nest goal">
         {nesting?.goal && nesting.target && (
           <div style={{ padding: '6px 4px 4px' }}>
-            <div className="display" style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-.02em', lineHeight: 1.25 }}>
+            <div className="display" style={{ fontSize: 21, fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.25 }}>
               Nest “{nesting.goal.title}” inside “{nesting.target.title}”?
             </div>
             <div style={{ fontSize: 13.5, color: 'var(--muted-1)', marginTop: 8, lineHeight: 1.5 }}>
@@ -224,10 +224,10 @@ function PriorityBanner({ goal: g, onOpen }: { goal: WeeklyGoal; onOpen: () => v
       <button type="button" className="prio-banner" onClick={onOpen} aria-label={`Top priority: ${g.title}`}>
         <span className={g.done ? 'prio-icon done' : 'prio-icon'} aria-hidden="true"><span>{g.done ? '🏆' : '🎯'}</span></span>
         <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-          <span style={{ display: 'block', fontSize: 10.5, fontWeight: 800, letterSpacing: '.09em', opacity: 0.72 }}>{g.done ? 'TOP PRIORITY · DONE' : 'TOP PRIORITY'}</span>
-          <span style={{ display: 'block', fontSize: 16.5, fontWeight: 800, marginTop: 3, lineHeight: 1.25, textDecoration: g.done ? 'line-through' : 'none' }}>{g.title}</span>
+          <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, letterSpacing: '.09em', opacity: 0.72 }}>{g.done ? 'TOP PRIORITY · DONE' : 'TOP PRIORITY'}</span>
+          <span style={{ display: 'block', fontSize: 16.5, fontWeight: 600, marginTop: 3, lineHeight: 1.25, textDecoration: g.done ? 'line-through' : 'none' }}>{g.title}</span>
         </span>
-        {steps.length > 0 && <span style={{ fontSize: 13, fontWeight: 800 }}>{done}/{steps.length}</span>}
+        {steps.length > 0 && <span style={{ fontSize: 13, fontWeight: 600 }}>{done}/{steps.length}</span>}
       </button>
     </div>
   )
@@ -269,13 +269,13 @@ function GoalCard({ goal: g, index, open, onOpen, drag, bind }: { goal: WeeklyGo
         {open ? (
           <input className="text-input" value={title ?? g.title} aria-label="Goal name" onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle}
             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} enterKeyHint="done"
-            style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 700, padding: 0 }} />
+            style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 600, padding: 0 }} />
         ) : (
           <button type="button" onClick={onOpen} aria-expanded={false} style={{ flex: 1, minWidth: 0, textAlign: 'left', color: 'inherit' }}>
-            <div style={{ fontSize: 15.5, fontWeight: 700, color: g.done ? 'var(--muted-4)' : 'var(--ink)', textDecoration: g.done ? 'line-through' : 'none' }}>
+            <div style={{ fontSize: 15.5, fontWeight: 600, color: g.done ? 'var(--muted-4)' : 'var(--ink)', textDecoration: g.done ? 'line-through' : 'none' }}>
               {g.title}{g.priority && <span style={{ color: 'var(--gold-text)', marginLeft: 6 }} aria-label="Top priority">★</span>}
             </div>
-            {meta && <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted-2)', marginTop: 3 }}>{meta}</div>}
+            {meta && <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted-2)', marginTop: 3 }}>{meta}</div>}
           </button>
         )}
         <button type="button" onClick={onOpen} aria-label={open ? `Close ${g.title}` : `Open ${g.title}`} aria-expanded={open}
@@ -318,7 +318,7 @@ function GoalCard({ goal: g, index, open, onOpen, drag, bind }: { goal: WeeklyGo
               <div style={{ marginTop: steps.length ? 4 : 0 }}>
                 <AddField value={step} onChange={setStep} onAdd={addStep} placeholder={steps.length ? 'Add another step…' : 'Add a step…'} label={`New step for ${g.title}`} />
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 12, fontSize: 13, fontWeight: 700 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 12, fontSize: 13, fontWeight: 600 }}>
                 <button type="button" onClick={() => data.setPriority(g.id, !g.priority)} aria-pressed={!!g.priority}
                   style={{ color: g.priority ? 'var(--gold-text)' : 'var(--muted-2)', whiteSpace: 'nowrap' }}>
                   {g.priority ? '★ Top priority' : '☆ Make top priority'}

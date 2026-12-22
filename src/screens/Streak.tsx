@@ -19,8 +19,8 @@ const range = (monday: string) => {
 
 const Stat = ({ value, caption }: { value: React.ReactNode; caption: string }) => (
   <div style={{ padding: '12px 0', borderTop: '1px solid var(--divider)' }}>
-    <div className="display" style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.03em' }}>{value}</div>
-    <div style={{ fontSize: 11.5, color: 'var(--muted-2)', fontWeight: 700, marginTop: 2 }}>{caption}</div>
+    <div className="display" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.03em' }}>{value}</div>
+    <div style={{ fontSize: 11.5, color: 'var(--muted-2)', fontWeight: 600, marginTop: 2 }}>{caption}</div>
   </div>
 )
 
@@ -46,8 +46,8 @@ export function Streak() {
         <Fire lit={st.current > 0} size={64} />
         <div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <div className="display" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-.05em', lineHeight: 0.9 }}>{st.current}</div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--muted-2)' }}>{st.current === 1 ? 'day' : 'days'} in a row</div>
+            <div className="display" style={{ fontSize: 58, fontWeight: 600, letterSpacing: '-.05em', lineHeight: 0.9 }}>{st.current}</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted-2)' }}>{st.current === 1 ? 'day' : 'days'} in a row</div>
           </div>
           <div style={{ fontSize: 13, color: 'var(--muted-1)', marginTop: 8 }}>Any tick counts. Every bit shows.</div>
         </div>
@@ -75,13 +75,13 @@ export function Streak() {
         {weeks.map((w) => (
           <Link key={w.key} to={w.key === weeks[0].key ? '/week' : `/week?w=${w.key}`} className="list-row" style={{ color: 'inherit' }}>
             <div style={{ width: 64 }}>
-              <div style={{ fontSize: 15, fontWeight: 800 }}>Week {trackWeekNumber(first, w.key)}</div>
-              <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--muted-3)', marginTop: 2 }}>{range(w.monday)}</div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>Week {trackWeekNumber(first, w.key)}</div>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--muted-3)', marginTop: 2 }}>{range(w.monday)}</div>
             </div>
             <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
               {w.days.map((d) => <HeatCell key={d.date} done={d.done} total={d.total} future={d.future} />)}
             </div>
-            <div style={{ width: 40, textAlign: 'right', fontSize: 13, fontWeight: 800, color: 'var(--muted-1)' }}>{Math.round(w.pct * 100)}%</div>
+            <div style={{ width: 40, textAlign: 'right', fontSize: 13, fontWeight: 600, color: 'var(--muted-1)' }}>{Math.round(w.pct * 100)}%</div>
           </Link>
         ))}
       </div>

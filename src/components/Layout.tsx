@@ -62,6 +62,11 @@ export function Layout() {
 
   const dark = DARK.includes(pathname)
   useEffect(() => {
+    // Each person's look is scoped by role (Leo has the v3 refresh).
+    if (me?.role) document.documentElement.dataset.role = me.role
+    else delete document.documentElement.dataset.role
+  }, [me?.role])
+  useEffect(() => {
     // The status bar takes the colour at the top of the screen under it, so the app runs edge to edge.
     const css = getComputedStyle(document.documentElement)
     const paint = () => {

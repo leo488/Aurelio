@@ -15,7 +15,7 @@ export function HeatCell({ done, total, future, today, size, title }: { done: nu
 /** None · Some · Half · Most · All, under a heat map. */
 export function HeatLegend() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--muted-2)', fontWeight: 700 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--muted-2)', fontWeight: 600 }}>
       Less
       {[0, 1, 2, 3, 4].map((l) => <div key={l} className={`heat heat-${l}`} style={{ width: 11, height: 11, borderRadius: 3 }} />)}
       More
@@ -25,7 +25,7 @@ export function HeatLegend() {
 
 /** Slot name for a group of rows. */
 const SlotLabel = ({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) => (
-  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 800, letterSpacing: '.09em', color: 'var(--muted-3)', textTransform: 'uppercase', padding: '18px 2px 8px' }}>
+  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', fontSize: 13, fontWeight: 500, color: 'var(--muted-2)', padding: '18px 2px 8px' }}>
     <span>{children}</span>{right}
   </div>
 )
@@ -89,8 +89,8 @@ export function WeekGrid({ week, today }: { week: string; today: string }) {
         <div />
         {days.map((d, i) => (
           <div key={d} style={{ textAlign: 'center', color: d === today ? 'var(--gold-text)' : 'var(--muted-3)' }}>
-            <div style={{ fontSize: 10.5, fontWeight: 800 }}>{WEEKDAY_LETTER[i]}</div>
-            <div style={{ fontSize: 11, fontWeight: 800, marginTop: 2, color: d === today ? 'var(--gold-text)' : d > today ? 'var(--muted-4)' : 'var(--muted-1)' }}>{Number(d.slice(8))}</div>
+            <div style={{ fontSize: 10.5, fontWeight: 600 }}>{WEEKDAY_LETTER[i]}</div>
+            <div style={{ fontSize: 11, fontWeight: 600, marginTop: 2, color: d === today ? 'var(--gold-text)' : d > today ? 'var(--muted-4)' : 'var(--muted-1)' }}>{Number(d.slice(8))}</div>
           </div>
         ))}
       </div>
@@ -101,13 +101,13 @@ export function WeekGrid({ week, today }: { week: string; today: string }) {
       {top.length === 0 && <div style={{ fontSize: 13.5, color: 'var(--muted-2)', padding: '16px 0' }}>Nothing on this week’s list.</div>}
       {top.length > 0 && (
         <div className="track-row foot">
-          <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--muted-2)' }}>Each day</div>
+          <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--muted-2)' }}>Each day</div>
           {days.map((d) => {
             const s = dayScore(data.trackItems, checked, d)
             return (
               <div key={d} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                 <HeatCell done={s.done} total={s.total} future={d > today} today={d === today} size={22} />
-                <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--muted-3)', minHeight: 11 }}>{d > today ? '' : `${s.done}/${s.total}`}</div>
+                <div style={{ fontSize: 9.5, fontWeight: 600, color: 'var(--muted-3)', minHeight: 11 }}>{d > today ? '' : `${s.done}/${s.total}`}</div>
               </div>
             )
           })}
@@ -180,6 +180,7 @@ export function WeekDay({ week, date, today }: { week: string; date: string; tod
         return (
           <section key={slot}>
             <SlotLabel right={rows.length > 0 && !future && <span style={{ letterSpacing: 0, color: done === rows.length ? 'var(--gold-text)' : 'var(--muted-3)' }}>{done}/{rows.length}</span>}>{label}</SlotLabel>
+            <div className="slot-group">
             {rows.map((item, i) => (
               <div key={item.id}>
                 <Slot on={at(i)} />
@@ -190,6 +191,7 @@ export function WeekDay({ week, date, today }: { week: string; date: string; tod
             <div data-dz="end" data-list={slot} data-index={rows.length} style={{ paddingBottom: 2 }}>
               <Slot on={at(rows.length)} />
               <AddInline label={`Add to ${slot === 'day' ? 'the day' : label.toLowerCase()}`} onAdd={(t) => data.addTrackItem(t, slot, week)} />
+            </div>
             </div>
           </section>
         )
@@ -234,11 +236,11 @@ function TrackCard({ item, subs, index, week, date, future, open, onOpen, drag, 
         {open ? (
           <input className="text-input" value={title ?? item.title} aria-label="Task name" onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle}
             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} enterKeyHint="done"
-            style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 700, padding: 0 }} />
+            style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 500, padding: 0 }} />
         ) : (
           <button type="button" onClick={onOpen} style={{ flex: 1, minWidth: 0, textAlign: 'left', color: 'inherit' }}>
-            <div style={{ fontSize: 15.5, fontWeight: 700, color: on(item.id) ? 'var(--muted-4)' : 'var(--ink)', textDecoration: on(item.id) ? 'line-through' : 'none' }}>{item.title}</div>
-            {subs.length > 0 && <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted-2)', marginTop: 3 }}>{subsDone}/{subs.length}</div>}
+            <div style={{ fontSize: 15.5, fontWeight: 500, color: on(item.id) ? 'var(--muted-4)' : 'var(--ink)', textDecoration: on(item.id) ? 'line-through' : 'none' }}>{item.title}</div>
+            {subs.length > 0 && <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted-2)', marginTop: 3 }}>{subsDone}/{subs.length}</div>}
           </button>
         )}
         <button type="button" onClick={onOpen} aria-label={open ? `Close ${item.title}` : `Edit ${item.title}`} aria-expanded={open}
@@ -260,10 +262,10 @@ function TrackCard({ item, subs, index, week, date, future, open, onOpen, drag, 
                       onChange={(e) => setRenaming({ id: s.id, title: e.target.value })}
                       onBlur={() => { data.renameTrackItem(s.id, renaming.title, week); setRenaming(null) }}
                       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                      style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, padding: 0 }} />
+                      style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 500, padding: 0 }} />
                   ) : (
                     <button type="button" onClick={() => (open ? setRenaming({ id: s.id, title: s.title }) : onOpen())}
-                      style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: on(s.id) ? 'var(--muted-4)' : 'var(--ink)', textDecoration: on(s.id) ? 'line-through' : 'none' }}>
+                      style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: 14, fontWeight: 500, color: on(s.id) ? 'var(--muted-4)' : 'var(--ink)', textDecoration: on(s.id) ? 'line-through' : 'none' }}>
                       {s.title}
                     </button>
                   )}
@@ -282,7 +284,7 @@ function TrackCard({ item, subs, index, week, date, future, open, onOpen, drag, 
                   <button key={k} type="button" className={`chip${item.slot === k ? ' active' : ''}`} aria-pressed={item.slot === k}
                     onClick={() => item.slot !== k && data.moveTrackItem(item.id, { slot: k, index: Infinity }, week)}>{label}</button>
                 ))}
-                <button type="button" onClick={() => data.removeTrackItem(item.id, week)} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 700, color: 'var(--clay)', padding: '6px 2px' }}>Remove</button>
+                <button type="button" onClick={() => data.removeTrackItem(item.id, week)} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--clay)', padding: '6px 2px' }}>Remove</button>
               </div>
             </div>
           )}
@@ -301,7 +303,7 @@ export function TodayList({ today, week }: { today: string; week: string }) {
     return (
       <button key={i.id} type="button" className={sub ? 'today-item sub' : 'today-item'} aria-pressed={on} onClick={() => data.toggleCheck(i.id, today)}>
         <Check done={on} style={sub ? { width: 18, height: 18 } : undefined} />
-        <span style={{ flex: 1, fontSize: sub ? 14 : 15.5, fontWeight: 600, color: on ? 'var(--muted-4)' : 'var(--ink)', textDecoration: on ? 'line-through' : 'none' }}>{i.title}</span>
+        <span style={{ flex: 1, fontSize: sub ? 14 : 15.5, fontWeight: 500, color: on ? 'var(--muted-4)' : 'var(--ink)', textDecoration: on ? 'line-through' : 'none' }}>{i.title}</span>
       </button>
     )
   }

@@ -140,7 +140,7 @@ export function JournalCard({ entry: e, date, onOpen }: { entry: JournalEntry; d
   return (
     <button type="button" className="card keep-card" onClick={onOpen}>
       <div className="keep-body">
-        <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.08em', color: 'var(--gold-text)' }}>{date.toUpperCase()}</div>
+        <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '.08em', color: 'var(--gold-text)' }}>{date.toUpperCase()}</div>
         <div className="keep-title" style={{ marginTop: 5 }}>{e.prompt}</div>
         <div className="keep-sum">{e.body}</div>
       </div>
