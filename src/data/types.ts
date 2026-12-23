@@ -11,7 +11,10 @@ export interface User {
   id: string
   email: string
   name: string
+  /** Which layout: 'leo' is the weekly tracker (everyone who signs up gets it), 'sonia' the day planner. */
   role: Role
+  /** Leo or Soniya, who share a small layer with each other. Never stored; it comes from the account. */
+  member?: boolean
 }
 
 // ─── Leo: the weekly tracker, notes and journal ───────────────────────────────

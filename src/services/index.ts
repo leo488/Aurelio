@@ -30,7 +30,8 @@ export const setBackendForTests = (b: Backend, a: AuthService = localAuth) => {
 
 export const profileService = {
   getProfiles: () => backend.profiles.list({}),
-  saveProfile: (u: User) => backend.profiles.put(u),
+  // `member` comes from the account, never from the profile row.
+  saveProfile: ({ member: _member, ...u }: User) => backend.profiles.put(u),
 }
 
 export const routineService = {

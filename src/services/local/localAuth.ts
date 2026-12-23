@@ -9,7 +9,7 @@ import { checkPin, hasPin, savePin } from '../pin'
 const DEMO_CODE = '123456'
 const SESSION = 'aurelio:session'
 
-const sessionFor = (role: Role): Session => ({ user: { id: role, role, name: PROFILES[role].name, email: PROFILES[role].email } })
+const sessionFor = (role: Role): Session => ({ user: { id: role, role, name: PROFILES[role].name, email: PROFILES[role].email, member: true } })
 
 const verified = new Set<Role>()
 

@@ -36,8 +36,8 @@ begin
   foreach t in array array['push_subscriptions', 'scheduled_pushes'] loop
     execute format('drop policy if exists own_rows on public.%I', t);
     execute format('create policy own_rows on public.%I for all to authenticated
-      using (user_id = auth.uid() and public.is_member())
-      with check (user_id = auth.uid() and public.is_member())', t);
+      using (user_id = auth.uid())
+      with check (user_id = auth.uid())', t);
   end loop;
 end $$;
 
@@ -57,7 +57,7 @@ drop trigger if exists notifications_push on public.notifications;
 create trigger notifications_push after insert on public.notifications
   for each row execute function public.queue_partner_push();
 
--- ─── App settings readable by both members (e.g. the public push key) ────────
+-- ─── App settings readable by anyone signed in (e.g. the public push key) ────
 
 create table if not exists public.app_config (
   key   text primary key,
@@ -65,7 +65,7 @@ create table if not exists public.app_config (
 );
 alter table public.app_config enable row level security;
 drop policy if exists config_read on public.app_config;
-create policy config_read on public.app_config for select to authenticated using (public.is_member());
+create policy config_read on public.app_config for select to authenticated using (true);
 
 -- ─── Wrong-PIN lockout, written only by the auth function ────────────────────
 

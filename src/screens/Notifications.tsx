@@ -15,7 +15,7 @@ const KIND: Record<AppNotification['kind'], string> = { routine: 'Routine remind
 
 export function Notifications() {
   const data = useData()
-  const { me, partnerName } = useMe()
+  const { me, member, partnerName } = useMe()
   const navigate = useNavigate()
   const [open, setOpen] = useState<string | null>(null)
   const today = logicalToday()
@@ -65,7 +65,7 @@ export function Notifications() {
         <button type="button" onClick={() => navigate('/notifications/settings')} style={{ fontSize: 13, fontWeight: 800, color: 'var(--gold-text)' }}>Settings</button>
       </div>
       <div className="pad" style={{ paddingTop: 16, display: 'flex', flexDirection: 'column' }}>
-        {inbox.length === 0 && <div style={{ padding: '16px 0', fontSize: 14, color: 'var(--muted-2)' }}>Nothing yet. Reminders and anything from {partnerName} land here.</div>}
+        {inbox.length === 0 && <div style={{ padding: '16px 0', fontSize: 14, color: 'var(--muted-2)' }}>Nothing yet. Reminders{member ? <> and anything from {partnerName}</> : null} land here.</div>}
         {inbox.map((n) => {
           const isRead = n.status === 'read'
           const acts = actions(n)

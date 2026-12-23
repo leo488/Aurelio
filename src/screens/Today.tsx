@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Avatar } from '../components/Avatar'
+import { MeAvatar } from '../components/Avatar'
 import { Icon } from '../components/Icon'
 import { InstallHint, PushHint } from '../components/InstallHint'
 import { checklist, NoteText, photosOf } from '../components/notes'
@@ -17,7 +17,7 @@ import { checkedSet, dayScore, trackStreak } from '../lib/track'
 /** Leo's home: today's list from his week, the streak, today's journal question and his pinned notes. */
 export function Today() {
   const data = useData()
-  const { me, name } = useMe()
+  const { name, member } = useMe()
   const [remind, setRemind] = useState(false)
   const today = logicalToday()
   const now = new Date()
@@ -31,7 +31,7 @@ export function Today() {
   return (
     <main className="screen" style={{ background: 'var(--wash-default)' }}>
       <div className="pad top" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <Link to="/profile" aria-label="Your profile" style={{ lineHeight: 0 }}><Avatar user={me.role} size={46} /></Link>
+        <Link to="/profile" aria-label="Your profile" style={{ lineHeight: 0 }}><MeAvatar size={46} /></Link>
         <div style={{ flex: 1 }}>
           <div className="eyebrow">{headerDate(today)}</div>
           <h1 className="display" style={{ fontSize: 29, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1.1, margin: '3px 0 0' }}>{greeting(now)}, {name}</h1>
@@ -90,10 +90,14 @@ export function Today() {
         )}
       </div>
 
-      <div className="pad" style={{ paddingTop: 16 }}>
-        <PartnerStrip onRemind={() => setRemind(true)} />
-      </div>
-      <RemindSheet open={remind} onClose={() => setRemind(false)} />
+      {member && (
+        <>
+          <div className="pad" style={{ paddingTop: 16 }}>
+            <PartnerStrip onRemind={() => setRemind(true)} />
+          </div>
+          <RemindSheet open={remind} onClose={() => setRemind(false)} />
+        </>
+      )}
     </main>
   )
 }

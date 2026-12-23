@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { AppMark } from '../components/AppMark'
 import { Avatar } from '../components/Avatar'
 import { Icon } from '../components/Icon'
-import { maskEmail, PROFILES, ROLES } from '../config'
+import { googleSignIn, maskEmail, PROFILES, ROLES } from '../config'
 import { useAuth } from '../data/session'
 import { useData } from '../data/store'
 import type { Role } from '../data/types'
@@ -14,10 +14,11 @@ import { haptic } from '../lib/haptics'
 
 const PIN_LENGTH = 4
 
-type Step = { name: 'pick' } | { name: 'pin'; role: Role } | { name: 'verify'; role: Role; reset: boolean } | { name: 'create'; role: Role; mismatch?: boolean } | { name: 'confirm'; role: Role; first: string }
+type Step = { name: 'welcome' } | { name: 'pick' } | { name: 'pin'; role: Role } | { name: 'verify'; role: Role; reset: boolean } | { name: 'create'; role: Role; mismatch?: boolean } | { name: 'confirm'; role: Role; first: string }
 
 /**
- * "Who are you?" → PIN. First time on a device (or a forgotten PIN): confirm the email
+ * With Google sign-in set up, the first screen is "Continue with Google", for anyone. Leo and
+ * Soniya can still use their PIN from there: "Who are you?" → PIN. First time on a device (or a forgotten PIN): confirm the email
  * with a one-time code, then create a PIN. Nothing about either person shows before sign-in.
  */
 export function Login() {
@@ -30,7 +31,8 @@ export function Login() {
     const reset = (location.state as { reset?: Role } | null)?.reset
     if (reset) return { name: 'verify', role: reset, reset: true }
     const last = lastProfile.get()
-    return last && auth.hasPin(last) ? { name: 'pin', role: last } : { name: 'pick' }
+    if (last && auth.hasPin(last)) return { name: 'pin', role: last }
+    return googleSignIn ? { name: 'welcome' } : { name: 'pick' }
   })
 
   useEffect(() => {
@@ -51,10 +53,17 @@ export function Login() {
 
   const pick = (role: Role) => setStep(auth.hasPin(role) ? { name: 'pin', role } : { name: 'verify', role, reset: false })
 
+  if (step.name === 'welcome') return <Welcome error={linkError} onPin={() => setStep({ name: 'pick' })} />
+
   if (step.name === 'pick') {
     return (
       <main className="screen no-bar" style={{ display: 'flex', flexDirection: 'column', background: 'var(--wash-login)' }}>
-        <div style={{ padding: 'calc(var(--safe-top) + 54px) 32px 0' }}>
+        {googleSignIn && (
+          <div style={{ padding: 'calc(var(--safe-top) + 10px) var(--pad-x) 0' }}>
+            <button type="button" onClick={() => setStep({ name: 'welcome' })} aria-label="Back" style={{ fontSize: 20, lineHeight: 1, color: 'var(--ink)' }}>‹</button>
+          </div>
+        )}
+        <div style={{ padding: `calc(var(--safe-top) + ${googleSignIn ? 24 : 54}px) 32px 0` }}>
           <AppMark size={30} />
           <h1 className="display" style={{ fontSize: 42, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.05, margin: '22px 0 0' }}>Who are you?</h1>
         </div>
@@ -114,6 +123,51 @@ export function Login() {
     </main>
   )
 }
+
+/** The way in for everyone: Google. Leo and Soniya can also use their PIN. */
+function Welcome({ error: initialError, onPin }: { error: string; onPin: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(initialError)
+  useEffect(() => setError(initialError), [initialError])
+  const go = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await getAuth().signInWithGoogle?.()
+      // The page now leaves for Google; it comes back signed in.
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong.')
+      setBusy(false)
+    }
+  }
+  return (
+    <main className="screen no-bar" style={{ display: 'flex', flexDirection: 'column', background: 'var(--wash-login)' }}>
+      <div style={{ padding: 'calc(var(--safe-top) + 54px) 32px 0' }}>
+        <AppMark size={30} />
+        <h1 className="display" style={{ fontSize: 42, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.05, margin: '22px 0 0' }}>Welcome to Aurelio</h1>
+        <div style={{ fontSize: 15, color: 'var(--muted-1)', marginTop: 12, lineHeight: 1.5 }}>Plan your week, tick it off each day, and keep a journal. Only you can see what you add.</div>
+      </div>
+      <div style={{ marginTop: 'auto', padding: '0 32px calc(40px + var(--safe-bottom))', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ minHeight: 20, fontSize: 13, fontWeight: 700, color: 'var(--clay)', textAlign: 'center' }} role="alert">{error}</div>
+        <button type="button" className="btn btn-ink" disabled={busy} onClick={() => void go()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          <GoogleMark />
+          {busy ? 'Opening Google…' : 'Continue with Google'}
+        </button>
+        <button type="button" onClick={onPin} style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold-text)', padding: 10 }}>Leo or Soniya? Use your PIN</button>
+      </div>
+    </main>
+  )
+}
+
+/** Google's "G", in its own colours as Google's sign-in guidelines ask. */
+const GoogleMark = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+)
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
 

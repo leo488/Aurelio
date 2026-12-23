@@ -15,7 +15,7 @@ const NOT_NOW = 'aurelio-notify-not-now'
 /** Reminder settings: the device permission first, then what each person gets reminded about. */
 export function NotificationSettings() {
   const data = useData()
-  const { me, partnerName } = useMe()
+  const { me, member, partnerName } = useMe()
   const navigate = useNavigate()
   const s = data.settings!
   const set = (notif: Partial<Settings['notif']>) => data.updateSettings({ notif: { ...s.notif, ...notif } })
@@ -45,7 +45,7 @@ export function NotificationSettings() {
     if (!supported || Notification.permission === 'denied') flash(isIOS() && !isStandalone() ? 'Add Aurelio to your Home Screen first' : 'Allow notifications for this site in your browser settings')
   }
 
-  const rows: [string, string, boolean, (v: boolean) => void][] = me.role === 'leo'
+  const all: [string, string, boolean, (v: boolean) => void][] = me.role === 'leo'
     ? [
         ['Evening check-in', 'Once, at 20:00, if today’s list is still open', s.notif.deadlines, (v) => set({ deadlines: v })],
         ['Journal question', '21:30, until you’ve written today', s.notif.reminders, (v) => set({ reminders: v })],
@@ -57,6 +57,9 @@ export function NotificationSettings() {
         ['Overdue tasks', 'Once a day, never repeated', s.notif.deadlines, (v) => set({ deadlines: v })],
         [`From ${partnerName}`, 'Reminders and cheers', s.notif.partner, (v) => set({ partner: v })],
       ]
+
+  // Only Leo and Soniya have someone to hear from.
+  const rows = member ? all : all.filter(([title]) => !title.startsWith('From '))
 
   return (
     <main className="screen">

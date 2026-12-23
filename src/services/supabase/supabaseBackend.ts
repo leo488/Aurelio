@@ -71,6 +71,12 @@ function collection<T extends { id: string }>(sb: SupabaseClient, name: Collecti
 }
 
 const UNLOCKED = 'aurelio:unlocked'
+/** 'pending' while away at Google's page, then 'on': a Google sign-in stays signed in, no PIN. */
+const GOOGLE = 'aurelio:google'
+const google = {
+  get: () => { try { return localStorage.getItem(GOOGLE) } catch { return null } },
+  set: (v: 'pending' | 'on' | null) => { try { if (v) localStorage.setItem(GOOGLE, v); else localStorage.removeItem(GOOGLE) } catch { /* storage blocked */ } },
+}
 
 /** Each account carries its profile in app_metadata (set by the deploy workflow), so the app never needs the emails. */
 const roleFor = (u?: { app_metadata?: Record<string, unknown> } | null): Role | null => {
@@ -107,9 +113,12 @@ async function callAuth(sb: SupabaseClient, body: Record<string, unknown>) {
 }
 
 export function createSupabaseServices(): { backend: Backend; auth: AuthService } {
-  // Opened from the sign-in link in the email: the client picks the session up from the URL.
-  const fromLink = /[#&](access_token|error_code)=/.test(window.location.hash)
-  const linkError = /error_code=otp_expired/.test(window.location.hash) ? 'That link has expired. Send a new one.' : /error_code=/.test(window.location.hash) ? 'That link didn’t work. Send a new one.' : null
+  // Opened from the sign-in link in the email, or back from Google: the client picks the session up from the URL.
+  const fromLink = /[#&](access_token|error_code|error)=/.test(window.location.hash)
+  const fromGoogle = fromLink && google.get() === 'pending'
+  const linkError = fromGoogle
+    ? (/[#&]error/.test(window.location.hash) ? 'Google sign-in didn’t finish. Try again.' : null)
+    : /error_code=otp_expired/.test(window.location.hash) ? 'That link has expired. Send a new one.' : /error_code=/.test(window.location.hash) ? 'That link didn’t work. Send a new one.' : null
   const sb = createClient(SUPABASE.url, SUPABASE.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'aurelio:supabase-auth', flowType: 'implicit', detectSessionInUrl: true },
   })
@@ -134,10 +143,30 @@ export function createSupabaseServices(): { backend: Backend; auth: AuthService 
   const backend = withOutbox(raw)
   void backend.flush()
 
-  const userFrom = (u: { id: string; app_metadata?: Record<string, unknown> }): User => {
+  type AuthUser = { id: string; email?: string; app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> }
+  /** Leo and Soniya carry their profile on the account; anyone else who signed up gets the tracker. */
+  const userFrom = (u: AuthUser): User => {
     const role = roleFor(u)
-    if (!role) throw new AuthError('This account isn’t one of the two allowed.', 'not-allowed')
-    return { id: u.id, email: PROFILES[role].email, name: PROFILES[role].name, role }
+    if (role) return { id: u.id, email: PROFILES[role].email, name: PROFILES[role].name, role, member: true }
+    const meta = u.user_metadata ?? {}
+    const full = [meta.full_name, meta.name].find((x): x is string => typeof x === 'string' && !!x.trim())
+    const name = full?.trim().split(/\s+/)[0] ?? u.email?.split('@')[0] ?? 'You'
+    return { id: u.id, email: u.email ?? '', name, role: 'leo', member: false }
+  }
+
+  /** The Google session kept on this device, if there is one. */
+  const googleSession = async (): Promise<Session | null> => {
+    const mode = google.get()
+    if (mode !== 'on' && !(mode === 'pending' && fromGoogle)) return null
+    const { data } = await sb.auth.getSession()
+    const u = data.session?.user
+    if (!u) {
+      if (mode === 'pending') google.set(null)
+      return null
+    }
+    google.set('on')
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search)
+    return { user: userFrom(u) }
   }
 
   /** The stored provider session, if it belongs to this profile. Works offline from the cached session. */
@@ -161,6 +190,8 @@ export function createSupabaseServices(): { backend: Backend; auth: AuthService 
 
   const auth: AuthService = {
     async current() {
+      const g = await googleSession()
+      if (g) return g
       const role = sessionStorage.getItem(UNLOCKED) as Role | null
       if (!role) return null
       const user = await sessionFor(role)
@@ -177,7 +208,12 @@ export function createSupabaseServices(): { backend: Backend; auth: AuthService 
 
     async fromEmailLink() {
       if (!fromLink) return null
-      if (linkError) throw new AuthError(linkError, 'wrong-code')
+      if (linkError) {
+        if (fromGoogle) google.set(null)
+        if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search)
+        throw new AuthError(linkError, 'wrong-code')
+      }
+      if (fromGoogle) return null
       const { data } = await sb.auth.getSession()
       if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search)
       return roleFor(data.session?.user)
@@ -210,8 +246,27 @@ export function createSupabaseServices(): { backend: Backend; auth: AuthService 
     },
 
     async signOut() {
+      // A Google sign-in ends for real; the next person on this phone picks their own account.
+      if (google.get()) {
+        google.set(null)
+        await sb.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      }
       // Locks the app. The provider session stays so the PIN can unlock it again offline.
       sessionStorage.removeItem(UNLOCKED)
+    },
+
+    async signInWithGoogle() {
+      google.set('pending')
+      sessionStorage.removeItem(UNLOCKED)
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        // Back to the app's own address (…/Aurelio/), which the backend allows as a redirect.
+        options: { redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href, queryParams: { prompt: 'select_account' } },
+      })
+      if (error) {
+        google.set(null)
+        throw new AuthError(isNetwork(error.message) ? 'You’re offline. Connect to sign in.' : 'Google sign-in isn’t available right now.', isNetwork(error.message) ? 'offline' : 'unknown')
+      }
     },
   }
 

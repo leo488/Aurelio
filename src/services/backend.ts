@@ -54,8 +54,10 @@ export interface AuthService {
   /** Create or replace the PIN once the email is verified. */
   setPin(role: Role, pin: string): Promise<Session>
   signInWithPin(role: Role, pin: string): Promise<Session>
-  /** Lock the app; the PIN is needed next time. */
+  /** Lock the app; the PIN is needed next time. A Google sign-in is signed out for real. */
   signOut(): Promise<void>
+  /** Leave for Google's sign-in page; the app opens again signed in. Only when Google sign-in is set up. */
+  signInWithGoogle?(): Promise<void>
   /** Shown on the verification step, e.g. the demo code in local mode. */
   codeHint?: string
 }
