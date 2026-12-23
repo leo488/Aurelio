@@ -1,5 +1,6 @@
 // Sets up (or updates) the Supabase project from GitHub Actions. Safe to run on every deploy.
 // Needs: SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN, LEO_EMAIL, SONIYA_EMAIL. ANTHROPIC_API_KEY and GEMINI_API_KEY are optional.
+// GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET turn on "Continue with Google", which also lets new people sign up.
 // Writes the project's public anon key to $GITHUB_OUTPUT for the app build. Never prints secrets.
 import { randomBytes } from 'node:crypto'
 import { appendFileSync, readFileSync } from 'node:fs'
@@ -17,6 +18,9 @@ const ANTHROPIC = process.env.ANTHROPIC_API_KEY
 const GEMINI = process.env.GEMINI_API_KEY
 const URL_ = `https://${REF}.supabase.co`
 const SITE = process.env.SITE_URL ?? 'https://leo488.github.io/Aurelio/'
+const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID?.trim()
+const GOOGLE_SECRET = process.env.GOOGLE_CLIENT_SECRET?.trim()
+const GOOGLE = !!(GOOGLE_ID && GOOGLE_SECRET)
 
 const step = (s) => console.log(`\n▸ ${s}`)
 const mask = (v) => process.env.GITHUB_ACTIONS && console.log(`::add-mask::${v}`)
@@ -81,7 +85,11 @@ for (const [role, email] of Object.entries(EMAILS)) {
 }
 
 step('Sign-in settings')
-const base = { disable_signup: true, site_url: SITE, uri_allow_list: `${SITE}**`, mailer_otp_exp: 900 }
+// Without Google, nobody new can sign up. With it, anyone with a Google account can, and Leo's or
+// Soniya's Google account joins their existing account when its address is the one in the secrets.
+const google = GOOGLE ? { external_google_enabled: true, external_google_client_id: GOOGLE_ID, external_google_secret: GOOGLE_SECRET } : { external_google_enabled: false }
+if (GOOGLE_SECRET) mask(GOOGLE_SECRET)
+const base = { disable_signup: !GOOGLE, site_url: SITE, uri_allow_list: `${SITE}**`, mailer_otp_exp: 900, ...google }
 const template = {
   mailer_subjects_magic_link: 'Your Aurelio sign-in code',
   mailer_templates_magic_link_content:
@@ -106,7 +114,7 @@ try {
   emailMode = 'link'
 }
 await sql(`insert into public.server_config (key, value) values ('email_mode', ${lit(emailMode)}) on conflict (key) do update set value = excluded.value`)
-console.log(`  ok (${SMTP_USER ? 'Gmail sender' : 'Supabase sender'}; email carries a ${emailMode})`)
+console.log(`  ok (${SMTP_USER ? 'Gmail sender' : 'Supabase sender'}; email carries a ${emailMode}; Google sign-in ${GOOGLE ? 'on' : 'off'})`)
 
 step('Server secrets')
 const have = new Set((await api('GET', `/projects/${REF}/secrets`)).map((s) => s.name))

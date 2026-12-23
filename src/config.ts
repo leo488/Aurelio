@@ -27,6 +27,9 @@ export const SUPABASE = {
 }
 export const useSupabase = !!(SUPABASE.url && SUPABASE.anonKey)
 
+/** "Continue with Google": on once the deploy has set Google sign-in up on the backend. */
+export const googleSignIn = useSupabase && env.VITE_GOOGLE_SIGN_IN === 'true'
+
 /** "l••@gmail.com", shown on the verification step. */
 export const maskEmail = (email: string) => {
   const [name, domain] = email.split('@')

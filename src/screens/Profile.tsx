@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Avatar } from '../components/Avatar'
+import { Avatar, MeAvatar } from '../components/Avatar'
 import { Ember } from '../components/Ember'
 import { flash } from '../components/Toast'
 import { Label, RemindSheet, useCheer, usePartnerLine } from '../components/ui'
@@ -50,7 +50,7 @@ function Bars({ days, values, max, color, showValues }: { days: string[]; values
 
 /** Each person's profile: their own performance, the other person's day as a number, and settings. */
 export function Profile() {
-  const { me, name, partnerRole, partnerName } = useMe()
+  const { me, name, member, partnerRole, partnerName } = useMe()
   const navigate = useNavigate()
   const [remind, setRemind] = useState(false)
   const cheer = useCheer()
@@ -81,7 +81,7 @@ export function Profile() {
   return (
     <main className="screen" style={{ background: 'var(--wash-settings)' }}>
       <div className="pad" style={{ paddingTop: 'calc(var(--safe-top) + 20px)', display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Avatar user={me.role} size={62} />
+        <MeAvatar size={62} />
         <div>
           <h1 className="display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', margin: 0 }}>{name}</h1>
           <div style={{ fontSize: 13, color: 'var(--muted-2)', marginTop: 2, fontWeight: 600 }}>{me.role === 'leo' ? 'Weekly tracker and journal' : 'Day planner'}</div>
@@ -90,7 +90,7 @@ export function Profile() {
 
       {me.role === 'leo' ? <LeoPerformance /> : <SoniaPerformance />}
 
-      <div className="pad" style={{ paddingTop: 26 }}>
+      {member && <div className="pad" style={{ paddingTop: 26 }}>
         <Label>{partnerName} today</Label>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0' }}>
           <Avatar user={partnerRole} size={34} />
@@ -100,13 +100,13 @@ export function Profile() {
           <button type="button" onClick={() => setRemind(true)} style={{ flex: 1, padding: 14, borderRadius: 10, background: 'var(--ink)', color: 'var(--paper)', fontSize: 14, fontWeight: 800 }}>Send a reminder</button>
           <button type="button" onClick={cheer} style={{ flex: 1, padding: 14, borderRadius: 10, background: 'var(--chip)', color: 'var(--chip-suggest-text)', fontSize: 14, fontWeight: 800 }}>Send a cheer</button>
         </div>
-      </div>
+      </div>}
 
       <div className="pad" style={{ paddingTop: 26 }}>
         <Label style={{ marginBottom: 2 }}>Settings</Label>
         {row('Notifications', () => navigate('/notifications'))}
         {row('Reminder settings', () => navigate('/notifications/settings'))}
-        {row('Change PIN', () => void changePin(me.role))}
+        {member && row('Change PIN', () => void changePin(me.role))}
         {local && row('Reset demo data', () => {
           if (!window.confirm('Reset all demo data on this device?')) return
           resetLocalDemo()

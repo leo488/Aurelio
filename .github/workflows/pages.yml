@@ -1,7 +1,7 @@
 # Sets up the Supabase backend (database, sign-in, push and AI) and publishes the app to GitHub Pages
 # (gh-pages branch), so it can be installed from Chrome. The backend step runs once the repository
 # secrets LEO_EMAIL, SONIYA_EMAIL and SUPABASE_ACCESS_TOKEN exist (ANTHROPIC_API_KEY turns on Ori's AI,
-# GEMINI_API_KEY the notepad reader);
+# GEMINI_API_KEY the notepad reader, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET "Continue with Google");
 # until then the app is built in on-device mode.
 name: Deploy to GitHub Pages
 
@@ -33,6 +33,8 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       SMTP_USER: ${{ secrets.SMTP_USER }}
       SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
     steps:
       - id: check
         run: |
@@ -94,9 +96,12 @@ jobs:
           READY: ${{ needs.backend.outputs.ready }}
           LEO_EMAIL: ${{ secrets.LEO_EMAIL }}
           SONIYA_EMAIL: ${{ secrets.SONIYA_EMAIL }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           if [ "$READY" = "true" ]; then
             export VITE_SUPABASE_URL="https://$SUPABASE_PROJECT_REF.supabase.co"
+            # The "Continue with Google" button shows once Google sign-in is set up on the backend.
+            if [ -n "$GOOGLE_CLIENT_ID" ]; then export VITE_GOOGLE_SIGN_IN=true; fi
             # Only a masked hint ships in the public app ("l••••@gmail.com"); sign-in looks the address up on the server.
             hint() { node -e 'const [n,d]=process.argv[1].split("@");console.log(n[0]+"•".repeat(Math.max(2,n.length-1))+"@"+d)' "$1"; }
             export VITE_LEO_EMAIL="$(hint "$LEO_EMAIL")"

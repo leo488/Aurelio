@@ -78,7 +78,8 @@ export function answer(text: string, s: DataState, me: User): string | null {
     return `${count} task${count === 1 ? '' : 's'} left this week${deadlines.length ? `, including ${deadlines.length} deadline${deadlines.length === 1 ? '' : 's'}` : ''}.`
   }
   if (/see|data|privacy|private/.test(q)) {
-    return `Only your own ${leo ? 'routines' : 'tasks and calendar'}. ${PROFILES[partnerRole(me.role)].name} sees your progress as a number, never the items.`
+    const mine = `Only your own ${leo ? 'routines' : 'tasks and calendar'}.`
+    return me.member ? `${mine} ${PROFILES[partnerRole(me.role)].name} sees your progress as a number, never the items.` : `${mine} Nobody else can see them.`
   }
   if (/^(hi|hey|hello|thanks|thank you)\b/.test(q)) return 'Here with you. Ask about your day, or tell me something to add.'
   if (/what.*(today|now)|next/.test(q)) {

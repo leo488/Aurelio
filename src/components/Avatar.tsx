@@ -1,3 +1,4 @@
+import { useMe } from '../data/session'
 import type { Role } from '../data/types'
 
 /**
@@ -11,6 +12,17 @@ export function Avatar({ user, size, style }: { user: Role; size: number; style?
     <svg width={size} height={size} viewBox="0 0 100 100" style={{ flex: '0 0 auto', ...style }} aria-label={user === 'leo' ? 'Leo' : 'Soniya'}>
       <g clipPath="url(#cc)">{user === 'leo' ? <Leo small={small} large={size >= 132} /> : <Soniya small={small} tiny={tiny} large={size >= 132} />}</g>
     </svg>
+  )
+}
+
+/** The signed-in person: Leo's or Soniya's illustration, or the first letter of anyone else's name. */
+export function MeAvatar({ size, style }: { size: number; style?: React.CSSProperties }) {
+  const { me, member } = useMe()
+  if (member) return <Avatar user={me.role} size={size} style={style} />
+  return (
+    <span aria-label={me.name} style={{ flex: '0 0 auto', width: size, height: size, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--chip)', color: 'var(--ink)', fontWeight: 800, fontSize: Math.round(size * 0.42), ...style }}>
+      {(me.name.trim()[0] ?? '·').toUpperCase()}
+    </span>
   )
 }
 

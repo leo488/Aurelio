@@ -19,12 +19,13 @@ export const useAuth = create<AuthState>()((set) => ({
 
 export const displayName = (r: Role) => PROFILES[r].name
 
-const NOBODY: User = { id: '', role: 'leo', name: PROFILES.leo.name, email: PROFILES.leo.email }
+const NOBODY: User = { id: '', role: 'leo', name: '', email: '' }
 
 /** The signed-in person and the other one. Screens behind the login can rely on `me`. */
 export function useMe() {
   const me = useData((s) => s.me) ?? NOBODY
   const partner = useData((s) => s.partner)
   const pRole = partnerRole(me.role)
-  return { me, role: me.role, partner, partnerRole: pRole, name: me.name, partnerName: partner?.name ?? PROFILES[pRole].name }
+  // `member` is Leo or Soniya: only they see the other one (partner card, reminders, cheers).
+  return { me, role: me.role, member: !!me.member, partner, partnerRole: pRole, name: me.name, partnerName: partner?.name ?? PROFILES[pRole].name }
 }

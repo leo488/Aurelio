@@ -1,4 +1,6 @@
--- Aurelio database: two people, their routines and tasks, and a small shared layer.
+-- Aurelio database: anyone can sign in with Google and keep their own private data. Leo and
+-- Soniya are the two members: they also share a small layer with each other (activity, today's
+-- numbers, nudges) that nobody else can see.
 -- Run once in the Supabase SQL editor (Dashboard → SQL → New query). Safe to re-run.
 --
 -- The deploy workflow (.github/workflows/pages.yml) runs this, then push.sql, and fills `members`
@@ -11,11 +13,19 @@ create table if not exists public.members (
   role  text not null unique check (role in ('leo', 'sonia'))
 );
 
--- True when the signed-in user is one of the two members. Every policy below checks it.
+-- True when the signed-in user is one of the two members. The shared layer checks it.
 create or replace function public.is_member() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.members m where lower(m.email) = lower(auth.jwt() ->> 'email'));
 $$;
+
+-- The two members' account ids, so the shared layer can never reach anyone else's rows.
+create or replace function public.member_ids() returns setof uuid
+language sql stable security definer set search_path = public, auth as $$
+  select u.id from auth.users u join public.members m on lower(m.email) = lower(u.email);
+$$;
+revoke all on function public.member_ids() from public, anon;
+grant execute on function public.member_ids() to authenticated;
 
 -- ─── Tables ──────────────────────────────────────────────────────────────────
 
@@ -140,6 +150,9 @@ create table if not exists public.weekly_goals (
 );
 
 -- Added later; safe to re-run on a database that already has data.
+-- Everyone who signs in has a profile now, so a role (which layout: 'leo' is the tracker, 'sonia'
+-- the planner) is no longer one per person.
+alter table public.profiles drop constraint if exists profiles_role_key;
 alter table public.weekly_goals add column if not exists steps jsonb not null default '[]';
 alter table public.weekly_goals add column if not exists routine_id text references public.routines on delete set null;
 alter table public.weekly_goals add column if not exists priority boolean not null default false;
@@ -220,47 +233,51 @@ alter table public.track_checks        enable row level security;
 alter table public.notes               enable row level security;
 alter table public.journal_entries     enable row level security;
 
--- Private tables: only the owner, and only if they are a member.
+-- Private tables: only the owner, whoever they are.
 do $$
 declare t text;
 begin
   foreach t in array array['routines', 'routine_completions', 'tasks', 'settings', 'weekly_goals', 'track_items', 'track_checks', 'notes', 'journal_entries'] loop
     execute format('drop policy if exists own_rows on public.%I', t);
     execute format('create policy own_rows on public.%I for all to authenticated
-      using (user_id = auth.uid() and public.is_member())
-      with check (user_id = auth.uid() and public.is_member())', t);
+      using (user_id = auth.uid())
+      with check (user_id = auth.uid())', t);
   end loop;
 end $$;
 
--- Profiles: both can read both (names and roles only); each writes their own, matching the allowlist.
+-- Profiles: you read your own; the two members also read each other's (names and roles only).
+-- A member's role comes from the allowlist; everyone else gets the tracker ('leo' layout).
 drop policy if exists profiles_read on public.profiles;
-create policy profiles_read on public.profiles for select to authenticated using (public.is_member());
+create policy profiles_read on public.profiles for select to authenticated
+  using (id = auth.uid() or (public.is_member() and id in (select public.member_ids())));
 drop policy if exists profiles_write on public.profiles;
 create policy profiles_write on public.profiles for all to authenticated
   using (id = auth.uid())
-  with check (id = auth.uid() and exists (
-    select 1 from public.members m where lower(m.email) = lower(auth.jwt() ->> 'email') and m.role = profiles.role));
+  with check (id = auth.uid() and role = coalesce(
+    (select m.role from public.members m where lower(m.email) = lower(auth.jwt() ->> 'email')), 'leo'));
 
--- Shared, read-only for the other person: activity and today's numbers.
+-- Shared between the two members only, read-only for the other one: activity and today's numbers.
 drop policy if exists activity_read on public.activity;
-create policy activity_read on public.activity for select to authenticated using (public.is_member());
+create policy activity_read on public.activity for select to authenticated
+  using (user_id = auth.uid() or (public.is_member() and user_id in (select public.member_ids())));
 drop policy if exists activity_write on public.activity;
 create policy activity_write on public.activity for all to authenticated
-  using (user_id = auth.uid() and public.is_member()) with check (user_id = auth.uid() and public.is_member());
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 drop policy if exists status_read on public.daily_status;
-create policy status_read on public.daily_status for select to authenticated using (public.is_member());
+create policy status_read on public.daily_status for select to authenticated
+  using (user_id = auth.uid() or (public.is_member() and user_id in (select public.member_ids())));
 drop policy if exists status_write on public.daily_status;
 create policy status_write on public.daily_status for all to authenticated
-  using (user_id = auth.uid() and public.is_member()) with check (user_id = auth.uid() and public.is_member());
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- Notifications: you read and update your own; you may also send a nudge or encouragement to the other member.
+-- Notifications: you read and update your own; a member may also send a nudge or encouragement to the other member.
 drop policy if exists notifications_own on public.notifications;
 create policy notifications_own on public.notifications for all to authenticated
-  using (user_id = auth.uid() and public.is_member()) with check (user_id = auth.uid() and public.is_member());
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists notifications_send on public.notifications;
 create policy notifications_send on public.notifications for insert to authenticated
   with check (public.is_member() and from_user_id = auth.uid() and kind in ('partner', 'nudge')
-    and user_id in (select id from public.profiles));
+    and user_id in (select public.member_ids()));
 
 -- The allowlist itself is never readable from the app.

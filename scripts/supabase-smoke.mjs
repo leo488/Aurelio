@@ -54,7 +54,36 @@ await rest(`tasks?id=eq.${id}`, token, { method: 'DELETE' })
 const anonRead = await rest('tasks?select=id', ANON).then((r) => r.json())
 check('nothing is readable without signing in', Array.isArray(anonRead) && anonRead.length === 0)
 const cfg = await rest('app_config?select=key', token).then((r) => r.json())
-check('the push key is published to members', cfg.some((r) => r.key === 'vapid_public_key'))
+check('the push key is published to signed-in users', cfg.some((r) => r.key === 'vapid_public_key'))
+
+// Someone who signed up (not Leo or Soniya) keeps their own data and can't see the members' shared layer.
+const adminApi = (method, path, body) => fetch(`${URL_}/auth/v1${path}`, {
+  method, headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+}).then((r) => r.json())
+const strangerEmail = `smoke-${Date.now()}@example.com`
+const stranger = await adminApi('POST', '/admin/users', { email: strangerEmail, email_confirm: true })
+try {
+  const sl = await adminApi('POST', '/admin/generate_link', { type: 'magiclink', email: strangerEmail })
+  const sv = await fetch(`${URL_}/auth/v1/verify`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'email', email: strangerEmail, token: sl.email_otp ?? sl.properties?.email_otp }) }).then((r) => r.json())
+  const st = sv.access_token
+  check('a new account can sign in', !!st, JSON.stringify(sv).slice(0, 200))
+  if (st) {
+    const sid = `${id}-new`
+    const own = await rest('tasks', st, { method: 'POST', body: JSON.stringify({ id: sid, user_id: stranger.id, title: 'Smoke test', priority: 'low' }) })
+    check('a new account can write its own task', own.status === 201, `${own.status} ${await own.clone().text()}`)
+    const prof = await rest('profiles', st, { method: 'POST', body: JSON.stringify({ id: stranger.id, email: strangerEmail, name: 'Smoke', role: 'sonia' }) })
+    check('a new account cannot take a member’s layout', prof.status >= 400)
+    check('a new account sees no one else’s profile', (await rest(`profiles?select=id&id=neq.${stranger.id}`, st).then((r) => r.json())).length === 0)
+    check('a new account sees no shared activity', (await rest(`activity?select=id&user_id=neq.${stranger.id}`, st).then((r) => r.json())).length === 0)
+    check('a new account sees no one’s daily numbers', (await rest(`daily_status?select=id&user_id=neq.${stranger.id}`, st).then((r) => r.json())).length === 0)
+    check('a new account sees no one else’s tasks', (await rest(`tasks?select=id&user_id=neq.${stranger.id}`, st).then((r) => r.json())).length === 0)
+    const nudge = await rest('notifications', st, { method: 'POST', body: JSON.stringify({ id: `${sid}-n`, user_id: me.sub, kind: 'nudge', title: 'x', scheduled_for: new Date().toISOString(), status: 'scheduled', from_user_id: stranger.id }) })
+    check('a new account cannot nudge Leo', nudge.status >= 400)
+  }
+} finally {
+  // Deleting the account removes everything it wrote.
+  if (stranger.id) await fetch(`${URL_}/auth/v1/admin/users/${stranger.id}`, { method: 'DELETE', headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } })
+}
 
 // A due reminder gets picked up by the dispatcher (no phone is subscribed here, so nothing is shown).
 await rest('scheduled_pushes', token, { method: 'POST', body: JSON.stringify({ user_id: me.sub, key: `smoke|${id}`, fire_at: new Date(Date.now() - 1000).toISOString(), title: 'Smoke test' }) })

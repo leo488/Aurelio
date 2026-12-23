@@ -138,6 +138,9 @@ const withSteps = (g: WeeklyGoal, steps: WeeklyGoal['steps'] & object): WeeklyGo
 
 const byNewest = <T extends { createdAt: string }>(a: T, b: T) => b.createdAt.localeCompare(a.createdAt)
 
+/** The other member, for Leo and Soniya. Never anyone for an account that signed up. */
+const partnerIn = (profiles: User[], user: User) => (user.member ? profiles.find((p) => p.id !== user.id && p.role !== user.role) ?? null : null)
+
 export const useData = create<DataState & Actions>()((set, get) => {
   const me = () => {
     const u = get().me
@@ -201,7 +204,8 @@ export const useData = create<DataState & Actions>()((set, get) => {
           goalService.getGoals(user.id).catch(() => [] as WeeklyGoal[]),
         ])
         if (!profiles.some((p) => p.id === user.id)) save(profileService.saveProfile(user))
-        const partner = profiles.find((p) => p.role !== user.role) ?? null
+        // Only Leo and Soniya have a partner; anyone else who signed up has the app to themselves.
+        const partner = partnerIn(profiles, user)
         const ids = [user.id, ...(partner ? [partner.id] : [])]
         const [activity, partnerStatus] = await Promise.all([
           sharedService.getActivity(ids), partner ? sharedService.getStatus(partner.id, logicalToday()) : Promise.resolve(null),
@@ -254,7 +258,7 @@ export const useData = create<DataState & Actions>()((set, get) => {
           notifications: notifications.sort((a, b) => b.scheduledFor.localeCompare(a.scheduledFor)),
           activity: activity.sort(byNewest).slice(0, 40),
           partnerStatus,
-          ...(profiles ? { partner: profiles.find((p) => p.role !== u.role) ?? null } : {}),
+          ...(profiles ? { partner: partnerIn(profiles, u) } : {}),
         })
       } catch {
         /* offline: keep what we have */
