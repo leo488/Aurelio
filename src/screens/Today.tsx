@@ -85,7 +85,7 @@ export function Today() {
         )}
         {pinned.length === 0 && (
           <div style={{ fontSize: 13.5, color: 'var(--muted-2)', padding: '10px 0', lineHeight: 1.5 }}>
-            Pin a note to keep it here. Tap Ori below, then Notes, to snap a page of your notepad.
+            Pin a note to keep it here. Open Journal, then Notes, to snap a page of your notepad.
           </div>
         )}
       </div>

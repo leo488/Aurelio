@@ -17,12 +17,12 @@ const StatCard = ({ to, visual, value, caption, label }: { to?: string; visual: 
   const body = (
     <>
       <div style={{ height: 40, display: 'flex', alignItems: 'center' }}>{visual}</div>
-      <div className="display" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1, marginTop: 12 }}>{value}</div>
-      <div style={{ fontSize: 11.5, color: 'var(--muted-2)', fontWeight: 600, marginTop: 5 }}>{caption}</div>
+      <div className="display stat-val" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1, marginTop: 12 }}>{value}</div>
+      <div className="stat-cap" style={{ fontSize: 11.5, color: 'var(--muted-2)', fontWeight: 600, marginTop: 5 }}>{caption}</div>
     </>
   )
   const style: React.CSSProperties = { padding: '15px 13px 14px', minWidth: 0, color: 'inherit', display: 'block' }
-  return to ? <Link to={to} className="card" style={style} aria-label={label}>{body}</Link> : <div className="card" style={style}>{body}</div>
+  return to ? <Link to={to} className="card stat-card" style={style} aria-label={label}>{body}</Link> : <div className="card stat-card" style={style}>{body}</div>
 }
 
 /**

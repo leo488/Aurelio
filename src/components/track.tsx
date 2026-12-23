@@ -1,3 +1,4 @@
+import { SlotArt } from './SlotArt'
 import { useState } from 'react'
 import { useData } from '../data/store'
 import type { TrackItem, TrackSlot } from '../data/types'
@@ -24,9 +25,9 @@ export function HeatLegend() {
 }
 
 /** Slot name for a group of rows. */
-const SlotLabel = ({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) => (
-  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', fontSize: 13, fontWeight: 500, color: 'var(--muted-2)', padding: '18px 2px 8px' }}>
-    <span>{children}</span>{right}
+const SlotLabel = ({ children, right, slot }: { children: React.ReactNode; right?: React.ReactNode; slot?: TrackSlot }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between', fontSize: 13, fontWeight: 500, color: 'var(--muted-2)', padding: '18px 2px 8px' }}>
+    {slot && <SlotArt slot={slot} />}<span style={{ flex: 1, fontSize: slot ? 15 : undefined, fontWeight: slot ? 600 : undefined, color: slot ? 'var(--ink)' : undefined }}>{children}</span>{right}
   </div>
 )
 
@@ -96,7 +97,7 @@ export function WeekGrid({ week, today }: { week: string; today: string }) {
       </div>
       {SLOTS.map(([slot, label]) => {
         const rows = top.filter((i) => i.slot === slot)
-        return rows.length ? <div key={slot}><SlotLabel>{label}</SlotLabel>{rows.map((i) => [row(i), ...(subs.get(i.id) ?? []).map((s) => row(s, true))])}</div> : null
+        return rows.length ? <div key={slot}><SlotLabel slot={slot}>{label}</SlotLabel>{rows.map((i) => [row(i), ...(subs.get(i.id) ?? []).map((s) => row(s, true))])}</div> : null
       })}
       {top.length === 0 && <div style={{ fontSize: 13.5, color: 'var(--muted-2)', padding: '16px 0' }}>Nothing on this week’s list.</div>}
       {top.length > 0 && (
@@ -179,7 +180,7 @@ export function WeekDay({ week, date, today }: { week: string; date: string; tod
         const at = (j: number) => drag?.target?.kind === 'goal-at' && drag.target.list === slot && drag.target.index === j
         return (
           <section key={slot}>
-            <SlotLabel right={rows.length > 0 && !future && <span style={{ letterSpacing: 0, color: done === rows.length ? 'var(--gold-text)' : 'var(--muted-3)' }}>{done}/{rows.length}</span>}>{label}</SlotLabel>
+            <SlotLabel slot={slot} right={rows.length > 0 && !future && <span style={{ letterSpacing: 0, color: done === rows.length ? 'var(--gold-text)' : 'var(--muted-3)' }}>{done}/{rows.length}</span>}>{label}</SlotLabel>
             <div className="slot-group">
             {rows.map((item, i) => (
               <div key={item.id}>
@@ -314,7 +315,7 @@ export function TodayList({ today, week }: { today: string; week: string }) {
         if (!rows.length) return null
         return (
           <div key={slot} className="card" style={{ padding: '2px 14px', marginTop: 8 }}>
-            <SlotLabel>{label}</SlotLabel>
+            <SlotLabel slot={slot}>{label}</SlotLabel>
             {rows.map((i) => (
               <div key={i.id}>
                 {row(i)}
