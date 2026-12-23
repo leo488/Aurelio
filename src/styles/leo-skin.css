@@ -97,3 +97,14 @@
 .slot-art { width: 28px; height: 28px; flex: 0 0 auto; }
 [data-role='leo'] .stat-card:first-child svg circle:first-of-type { stroke: rgba(255, 255, 255, .22); }
 [data-role='leo'] .stat-card:first-child svg circle:last-of-type { stroke: #fff; }
+
+/* After Mobbin references (Tiimo, Gymshark, QUITTR): a done item is rewarded with colour, and each
+   part of the day has its own tint. */
+:root[data-role='leo'] { --olive: #5fe3a8; --check-mark: #08130e; }
+[data-role='leo'] .slot-group .track-card.done { background: linear-gradient(90deg, rgba(95, 227, 168, .10), rgba(95, 227, 168, 0) 70%); }
+[data-role='leo'] .slot-head { color: var(--ink) !important; }
+[data-role='leo'] .slot-head .slot-art { width: 32px; height: 32px; }
+[data-role='leo'] .slot-morning .slot-art rect { fill: #3a2128; }
+[data-role='leo'] .slot-day .slot-art rect { fill: #382c17; }
+[data-role='leo'] .slot-evening .slot-art rect { fill: #261f52; }
+[data-role='leo'] .today-item[aria-pressed='true'] span { color: var(--muted-3) !important; }

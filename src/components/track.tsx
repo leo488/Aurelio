@@ -26,7 +26,7 @@ export function HeatLegend() {
 
 /** Slot name for a group of rows. */
 const SlotLabel = ({ children, right, slot }: { children: React.ReactNode; right?: React.ReactNode; slot?: TrackSlot }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between', fontSize: 13, fontWeight: 500, color: 'var(--muted-2)', padding: '18px 2px 8px' }}>
+  <div className={slot ? `slot-head slot-${slot}` : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between', fontSize: 13, fontWeight: 500, color: 'var(--muted-2)', padding: '18px 2px 8px' }}>
     {slot && <SlotArt slot={slot} />}<span style={{ flex: 1, fontSize: slot ? 15 : undefined, fontWeight: slot ? 600 : undefined, color: slot ? 'var(--ink)' : undefined }}>{children}</span>{right}
   </div>
 )
@@ -230,7 +230,7 @@ function TrackCard({ item, subs, index, week, date, future, open, onOpen, drag, 
 
   return (
     <div data-dz="goal" data-goal={item.id} data-list={item.slot} data-index={index} data-steps={subs.length} {...bind({ kind: 'goal', id: item.id, index, list: item.slot })}
-      className={`card goal-card track-card${lifted ? ' lifted' : ''}${nestHere || stepHere ? ' nest' : ''}`}
+      className={`card goal-card track-card${on(item.id) ? ' done' : ''}${lifted ? ' lifted' : ''}${nestHere || stepHere ? ' nest' : ''}`}
       style={lifted ? { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.02)` } : undefined}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 10px 12px 14px' }}>
         {tick(item.id, item.title)}
